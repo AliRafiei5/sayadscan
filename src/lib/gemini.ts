@@ -34,11 +34,99 @@ export interface ImageInput {
   base64: string;
 }
 
+/* ------------------------------------------------------------------ */
+/* Retry settings                                                      */
+/* ------------------------------------------------------------------ */
+
+const ATTEMPTS_PER_MODEL = 2;
+const BASE_DELAY_MS = 1500;
+// After this much time we do not start a new attempt
+// (Vercel stops the function at maxDuration = 60 s).
+const MAX_TOTAL_MS = 30_000;
+
+function getStatus(err: unknown): number | undefined {
+  if (typeof err !== "object" || err === null) return undefined;
+  const status = (err as { status?: unknown }).status;
+  return typeof status === "number" ? status : undefined;
+}
+
+/**
+ * Transient = a temporary problem where trying again can help:
+ * HTTP 5xx (Google's side) or no HTTP status at all (network failure).
+ * Client errors (wrong key, bad request, quota) are NOT transient.
+ */
+function isTransient(err: unknown): boolean {
+  const status = getStatus(err);
+  return (
+    status === undefined ||
+    status === 500 ||
+    status === 502 ||
+    status === 503 ||
+    status === 504
+  );
+}
+
+const sleep = (ms: number) =>
+  new Promise<void>((resolve) => setTimeout(resolve, ms));
+
+/**
+ * Calls Gemini. On transient errors it waits and retries (exponential
+ * backoff); if one model keeps failing it moves on to the next model.
+ */
+async function generateWithRetry(
+  ai: GoogleGenAI,
+  models: string[],
+  image: ImageInput,
+): Promise<string | undefined> {
+  const startedAt = Date.now();
+  let lastError: unknown;
+
+  for (const model of models) {
+    for (let attempt = 1; attempt <= ATTEMPTS_PER_MODEL; attempt++) {
+      try {
+        const response = await ai.models.generateContent({
+          model,
+          contents: [
+            { inlineData: { mimeType: image.mimeType, data: image.base64 } },
+            { text: PROMPT },
+          ],
+          config: {
+            responseMimeType: "application/json",
+            responseJsonSchema: extractionJsonSchema,
+          },
+        });
+        return response.text;
+      } catch (err) {
+        lastError = err;
+        // The full technical error stays in the server log only.
+        console.error(
+          `Gemini request failed (model=${model}, attempt=${attempt}):`,
+          err,
+        );
+
+        // Retrying cannot fix a wrong key, an unknown model, or a quota limit.
+        if (!isTransient(err)) throw err;
+
+        // Too much time spent: stop instead of risking a function timeout.
+        if (Date.now() - startedAt > MAX_TOTAL_MS) throw err;
+
+        // Wait before the next attempt on the same model: 1.5 s, 3 s, ...
+        if (attempt < ATTEMPTS_PER_MODEL) {
+          await sleep(BASE_DELAY_MS * 2 ** (attempt - 1));
+        }
+      }
+    }
+  }
+
+  throw lastError;
+}
+
 export async function extractChequeFromImage(
   image: ImageInput,
 ): Promise<ExtractionResult> {
   const apiKey = process.env.GEMINI_API_KEY;
   const model = process.env.GEMINI_MODEL;
+  const fallbackModel = process.env.GEMINI_FALLBACK_MODEL;
 
   if (!apiKey || !model) {
     throw new ExtractionError(
@@ -47,26 +135,16 @@ export async function extractChequeFromImage(
     );
   }
 
+  const models =
+    fallbackModel && fallbackModel !== model ? [model, fallbackModel] : [model];
+
   const ai = new GoogleGenAI({ apiKey });
 
   let text: string | undefined;
   try {
-    const response = await ai.models.generateContent({
-      model,
-      contents: [
-        { inlineData: { mimeType: image.mimeType, data: image.base64 } },
-        { text: PROMPT },
-      ],
-      config: {
-        responseMimeType: "application/json",
-        responseJsonSchema: extractionJsonSchema,
-      },
-    });
-    text = response.text;
+    text = await generateWithRetry(ai, models, image);
   } catch (err) {
-    // The full technical error stays in the server log only.
-    console.error("Gemini request failed:", err);
-    const status = (err as { status?: number }).status;
+    const status = getStatus(err);
 
     if (status === 429) {
       throw new ExtractionError(
@@ -84,6 +162,12 @@ export async function extractChequeFromImage(
       throw new ExtractionError(
         "درخواست به Gemini رد شد؛ کلید API و تنظیمات را بررسی کنید.",
         502,
+      );
+    }
+    if (isTransient(err)) {
+      throw new ExtractionError(
+        "سرویس هوش مصنوعی موقتاً شلوغ است؛ چند لحظه بعد دوباره تلاش کنید.",
+        503,
       );
     }
     throw new ExtractionError("ارتباط با سرویس هوش مصنوعی ناموفق بود.", 502);
