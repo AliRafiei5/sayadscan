@@ -1,36 +1,50 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+<div dir="rtl">
 
-## Getting Started
+# SayadScan | اسکن هوشمند چک صیادی
 
-First, run the development server:
+وب‌اپلیکیشنی برای تبدیل تصویر چک صیادی (دست‌نویس یا اسکن‌شده، فارسی) به داده‌های ساخت‌یافته و ذخیرهٔ آن‌ها در فایل Excel / CSV.
+
+## اهداف پروژه
+
+- بارگذاری تصویر چک (عکس موبایل یا اسکن)
+- استخراج خودکار فیلدهای چک با هوش مصنوعی، با پشتیبانی از دست‌خط فارسی
+- اعتبارسنجی داده‌ها (شناسهٔ صیاد، کد ملی، شبا، تاریخ شمسی، تطابق مبلغ عددی و حروفی)
+- صفحهٔ بازبینی برای اصلاح نتیجه توسط انسان
+- خروجی Excel و CSV
+- طراحی ریسپانسیو و راست‌به‌چپ
+
+## فناوری‌ها
+
+- Next.js + TypeScript
+- Tailwind CSS
+- Gemini API برای استخراج اطلاعات از تصویر
+- Vercel برای میزبانی
+
+## اجرا روی سیستم خودتان
 
 ```bash
+git clone https://github.com/AliRafiei5/sayadscan.git
+cd sayadscan
+npm install
+cp .env.example .env.local
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+سپس `http://localhost:3000` را باز کنید.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## وضعیت پروژه
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+- [x] راه‌اندازی پروژه و صفحهٔ راست‌به‌چپ
+- [ ] دیپلوی روی Vercel
+- [ ] API استخراج اطلاعات چک
+- [ ] رابط بارگذاری تصویر
+- [ ] فرم بازبینی
+- [ ] اعتبارسنجی
+- [ ] خروجی Excel / CSV
+- [ ] ارزیابی دقت
 
-## Learn More
+## هشدار حریم خصوصی
 
-To learn more about Next.js, take a look at the following resources:
+برای آزمایش از چک واقعی استفاده نکنید و فقط از نمونه‌های جعلی یا ناشناس‌شده استفاده کنید.
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
-
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+</div>
