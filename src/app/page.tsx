@@ -1,4 +1,4 @@
-import ChequeUploader from "@/components/ChequeUploader";
+import ChequeWorkspace from "@/components/ChequeWorkspace";
 
 export default function Home() {
   return (
@@ -14,11 +14,11 @@ export default function Home() {
       </header>
 
       <div className="mt-8 sm:mt-10">
-        <ChequeUploader />
+        <ChequeWorkspace />
       </div>
 
       <footer className="mt-10 text-center text-xs text-slate-500">
-        پروژهٔ درسی · نسخهٔ ۰٫۲
+        پروژهٔ درسی · نسخهٔ ۰٫۳
       </footer>
     </main>
   );

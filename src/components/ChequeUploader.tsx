@@ -1,21 +1,15 @@
 "use client";
 
 import { useEffect, useRef, useState, type ChangeEvent } from "react";
-import type { ExtractApiResponse } from "@/lib/api-types";
-import { CHEQUE_FIELDS } from "@/lib/cheque-fields";
+import type { ExtractSuccess } from "@/lib/api-types";
 import { extractCheque } from "@/lib/extract-client";
 import { compressImage } from "@/lib/image-utils";
+import type { ChequeRecord } from "@/lib/records";
+import ReviewForm from "./ReviewForm";
 
 type Status = "idle" | "compressing" | "ready" | "extracting" | "done";
-type Success = Extract<ExtractApiResponse, { ok: true }>;
 
 const MAX_ORIGINAL_BYTES = 25 * 1024 * 1024;
-
-const CONFIDENCE_STYLE = {
-  high: { label: "اطمینان بالا", className: "bg-emerald-100 text-emerald-800" },
-  medium: { label: "اطمینان متوسط", className: "bg-amber-100 text-amber-800" },
-  low: { label: "اطمینان پایین", className: "bg-red-100 text-red-800" },
-} as const;
 
 const primaryButton =
   "rounded-xl bg-emerald-600 px-5 py-3 text-sm font-semibold text-white transition hover:bg-emerald-700 disabled:cursor-not-allowed disabled:opacity-50";
@@ -41,14 +35,19 @@ function Spinner() {
   );
 }
 
-export default function ChequeUploader() {
+interface ChequeUploaderProps {
+  onConfirm: (record: ChequeRecord) => void;
+}
+
+export default function ChequeUploader({ onConfirm }: ChequeUploaderProps) {
   const [status, setStatus] = useState<Status>("idle");
   const [file, setFile] = useState<File | null>(null);
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
   const [sizes, setSizes] = useState<{ before: number; after: number } | null>(
     null,
   );
-  const [result, setResult] = useState<Success | null>(null);
+  const [result, setResult] = useState<ExtractSuccess | null>(null);
+  const [resultKey, setResultKey] = useState(0);
   const [error, setError] = useState<string | null>(null);
   const [elapsed, setElapsed] = useState(0);
   const [dragging, setDragging] = useState(false);
@@ -127,6 +126,7 @@ export default function ChequeUploader() {
 
     if (response.ok) {
       setResult(response);
+      setResultKey((key) => key + 1); // new key = the review form starts fresh
       setStatus("done");
     } else {
       setError(response.error);
@@ -150,7 +150,7 @@ export default function ChequeUploader() {
   return (
     <div className="grid gap-6 lg:grid-cols-2">
       {/* ------------------------- Upload card ------------------------- */}
-      <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+      <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm lg:sticky lg:top-4 lg:self-start">
         <h2 className="font-semibold">۱. بارگذاری چک</h2>
 
         <p className="mt-3 rounded-lg bg-amber-50 p-3 text-xs leading-6 text-amber-900">
@@ -186,7 +186,7 @@ export default function ChequeUploader() {
             <img
               src={previewUrl}
               alt="پیش‌نمایش چک"
-              className="max-h-96 w-full rounded-lg object-contain"
+              className="max-h-[32rem] w-full rounded-lg object-contain"
             />
           ) : (
             <p className="max-w-xs text-sm leading-7 text-slate-500">
@@ -195,6 +195,17 @@ export default function ChequeUploader() {
             </p>
           )}
         </div>
+
+        {previewUrl && (
+          <a
+            href={previewUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="mt-2 inline-block text-xs text-emerald-700 underline"
+          >
+            باز کردن تصویر در تب جدید (برای بزرگنمایی)
+          </a>
+        )}
 
         <div className="mt-4 flex flex-wrap gap-2">
           <button
@@ -263,13 +274,22 @@ export default function ChequeUploader() {
           disabled={!file || busy}
           onClick={handleExtract}
         >
-          {status === "extracting" ? "در حال خواندن…" : "استخراج اطلاعات"}
+          {status === "extracting"
+            ? "در حال خواندن…"
+            : status === "done"
+              ? "استخراج دوباره"
+              : "استخراج اطلاعات"}
         </button>
+        {status === "done" && (
+          <p className="mt-2 text-xs text-slate-500">
+            با استخراج دوباره، ویرایش‌های فعلی پاک می‌شود.
+          </p>
+        )}
       </section>
 
       {/* ------------------------- Result card ------------------------- */}
       <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
-        <h2 className="font-semibold">۲. نتیجه</h2>
+        <h2 className="font-semibold">۲. بازبینی و تأیید</h2>
 
         {status === "extracting" && (
           <div className="flex flex-col items-center gap-3 py-12 text-center">
@@ -285,73 +305,13 @@ export default function ChequeUploader() {
 
         {status !== "extracting" && !result && (
           <p className="py-12 text-center text-sm leading-7 text-slate-500">
-            پس از بارگذاری تصویر و زدن دکمهٔ «استخراج اطلاعات»، نتیجه اینجا
-            نمایش داده می‌شود.
+            پس از بارگذاری تصویر و زدن دکمهٔ «استخراج اطلاعات»، فرم بازبینی
+            اینجا نمایش داده می‌شود.
           </p>
         )}
 
         {result && status !== "extracting" && (
-          <div className="mt-3">
-            {!result.data.is_cheque && (
-              <p
-                role="alert"
-                className="mb-3 rounded-lg bg-red-50 p-3 text-sm text-red-800"
-              >
-                این تصویر به نظر چک نیست؛ نتیجه قابل اتکا نیست.
-              </p>
-            )}
-
-            <ul className="divide-y divide-slate-100">
-              {CHEQUE_FIELDS.map((field) => {
-                const item = result.data.fields[field.key];
-                const style = CONFIDENCE_STYLE[item.confidence];
-                return (
-                  <li
-                    key={field.key}
-                    className="flex flex-col gap-1 py-3 sm:flex-row sm:items-center sm:justify-between sm:gap-4"
-                  >
-                    <span className="text-sm text-slate-500">{field.label}</span>
-                    <div className="flex flex-wrap items-center gap-2">
-                      <span
-                        dir="auto"
-                        className={`font-medium break-all ${
-                          item.value === null ? "text-slate-400" : ""
-                        }`}
-                      >
-                        {item.value ?? "خوانده نشد"}
-                      </span>
-                      <span
-                        className={`rounded-full px-2 py-0.5 text-xs ${style.className}`}
-                      >
-                        {style.label}
-                      </span>
-                    </div>
-                  </li>
-                );
-              })}
-            </ul>
-
-            {result.data.notes && (
-              <p
-                dir="auto"
-                className="mt-4 rounded-lg bg-slate-50 p-3 text-xs leading-6 text-slate-600"
-              >
-                توضیح مدل: {result.data.notes}
-              </p>
-            )}
-
-            <p className="mt-4 text-xs leading-6 text-slate-500">
-              مدل: <span dir="ltr">{result.meta.model}</span> · زمان:{" "}
-              {(result.meta.durationMs / 1000).toLocaleString("fa-IR", {
-                maximumFractionDigits: 1,
-              })}{" "}
-              ثانیه · تعداد تلاش: {result.meta.attempts.toLocaleString("fa-IR")}
-            </p>
-            <p className="mt-2 rounded-lg bg-amber-50 p-3 text-xs leading-6 text-amber-900">
-              این نتایج هنوز اعتبارسنجی نشده‌اند و قابل ویرایش نیستند. اعتبارسنجی
-              و فرم بازبینی در قدم‌های بعد اضافه می‌شوند.
-            </p>
-          </div>
+          <ReviewForm key={resultKey} result={result} onConfirm={onConfirm} />
         )}
       </section>
     </div>
