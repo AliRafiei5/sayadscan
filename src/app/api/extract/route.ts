@@ -43,11 +43,11 @@ export async function POST(request: Request) {
   const buffer = Buffer.from(await file.arrayBuffer());
 
   try {
-    const data = await extractChequeFromImage({
+    const { data, meta } = await extractChequeFromImage({
       mimeType: file.type,
       base64: buffer.toString("base64"),
     });
-    return NextResponse.json({ ok: true, data });
+    return NextResponse.json({ ok: true, data, meta });
   } catch (err) {
     if (err instanceof ExtractionError) {
       return errorResponse(err.message, err.status);
