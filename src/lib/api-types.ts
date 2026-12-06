@@ -11,3 +11,6 @@ export interface ExtractionMeta {
 export type ExtractApiResponse =
   | { ok: true; data: ExtractionResult; meta: ExtractionMeta }
   | { ok: false; error: string };
+
+/** The successful variant of the API response. */
+export type ExtractSuccess = Extract<ExtractApiResponse, { ok: true }>;
