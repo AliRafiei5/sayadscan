@@ -1,4 +1,5 @@
 import { GoogleGenAI } from "@google/genai";
+import type { ExtractionMeta } from "./api-types";
 import {
   extractionJsonSchema,
   extractionSchema,
@@ -34,13 +35,6 @@ export interface ImageInput {
   base64: string;
 }
 
-/** Technical details about one extraction (useful for debugging and evaluation). */
-export interface ExtractionMeta {
-  model: string;
-  attempts: number;
-  durationMs: number;
-}
-
 export interface ExtractionOutcome {
   data: ExtractionResult;
   meta: ExtractionMeta;
@@ -51,11 +45,11 @@ export interface ExtractionOutcome {
 /* ------------------------------------------------------------------ */
 
 const TOTAL_BUDGET_MS = 55_000; // whole request, including all attempts
-const FIRST_ATTEMPT_TIMEOUT_MS = 35_000; // main model gets more time
-const LATER_ATTEMPT_TIMEOUT_MS = 25_000;
+const FIRST_ATTEMPT_TIMEOUT_MS = 15_000; // a healthy call answers within seconds
+const LATER_ATTEMPT_TIMEOUT_MS = 20_000;
 const MIN_REMAINING_MS = 5_000; // do not start an attempt with less time left
 const RETRY_DELAY_MS = 1_000; // short pause between attempts
-const ROUNDS = 2; // how many times we go through the list of models
+const ROUNDS = 3; // how many times we go through the list of models
 
 /** Thrown by our own timer when one attempt takes too long. */
 class AttemptTimeoutError extends Error {
