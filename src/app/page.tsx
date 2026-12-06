@@ -41,6 +41,10 @@ export default function Home() {
           </div>
         ))}
       </section>
+
+      <footer className="text-xs text-slate-500">
+        نسخهٔ آزمایشی ۰٫۱ · پروژهٔ درسی
+      </footer>
     </main>
   );
 }
