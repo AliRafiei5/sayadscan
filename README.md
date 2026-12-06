@@ -6,7 +6,7 @@
 
 ## نسخهٔ آنلاین
 
-https://sayadscan.vercel.app/
+https://sayadscan.vercel.app
 
 ## اهداف پروژه
 
@@ -17,31 +17,60 @@ https://sayadscan.vercel.app/
 - خروجی Excel و CSV
 - طراحی ریسپانسیو و راست‌به‌چپ
 
+## معماری
+
+```
+مرورگر ──(فشرده‌سازی تصویر)──▶ POST /api/extract ──▶ Gemini API
+   ▲                                   │
+   └────────── JSON ساخت‌یافته ◀────────┘
+```
+
+- فشرده‌سازی تصویر در مرورگر انجام می‌شود (سقف بدنهٔ درخواست در Vercel: ۴٫۵ مگابایت).
+- کلید API فقط روی سرور است و هرگز به مرورگر نمی‌رسد.
+- هر درخواست سقف زمانی دارد؛ در خطاهای موقتی دوباره تلاش می‌شود و در صورت تنظیم، مدل پشتیبان استفاده می‌شود.
+
 ## فناوری‌ها
 
 - Next.js + TypeScript
 - Tailwind CSS
+- Zod برای اعتبارسنجی ساختار پاسخ
 - Gemini API برای استخراج اطلاعات از تصویر
 - Vercel برای میزبانی
 
 ## اجرا روی سیستم خودتان
 
 ```bash
-git clone https://github.com/AliRafiei5/sayadscan
+git clone https://github.com/AliRafiei5/sayadscan.git
 cd sayadscan
 npm install
-cp .env.example .env.local
+```
+
+سپس فایل `.env.example` را با نام `.env.local` کپی کنید (ویندوز: `copy .env.example .env.local`، مک و لینوکس: `cp .env.example .env.local`) و کلید خود را در آن بگذارید:
+
+```bash
 npm run dev
 ```
 
 سپس `http://localhost:3000` را باز کنید.
 
+## متغیرهای محیطی
+
+| نام | توضیح |
+|---|---|
+| `GEMINI_API_KEY` | کلید API از Google AI Studio (فقط در `.env.local` یا تنظیمات Vercel) |
+| `GEMINI_MODEL` | مدل اصلی (در پلن رایگان سقف درخواست مدل‌ها بسیار متفاوت است) |
+| `GEMINI_FALLBACK_MODEL` | مدل پشتیبان، اختیاری |
+
+## API
+
+`POST /api/extract` با فرم `multipart/form-data` و فیلد `image` (JPG، PNG، WEBP یا HEIC، حداکثر ۴ مگابایت). پاسخ: `{ ok: true, data, meta }` یا `{ ok: false, error }`.
+
 ## وضعیت پروژه
 
 - [x] راه‌اندازی پروژه و صفحهٔ راست‌به‌چپ
 - [x] دیپلوی روی Vercel
-- [ ] API استخراج اطلاعات چک
-- [ ] رابط بارگذاری تصویر
+- [x] API استخراج اطلاعات چک
+- [x] رابط بارگذاری تصویر
 - [ ] فرم بازبینی
 - [ ] اعتبارسنجی
 - [ ] خروجی Excel / CSV
@@ -49,6 +78,6 @@ npm run dev
 
 ## هشدار حریم خصوصی
 
-برای آزمایش از چک واقعی استفاده نکنید و فقط از نمونه‌های جعلی یا ناشناس‌شده استفاده کنید.
+برای آزمایش از چک واقعی استفاده نکنید و فقط از نمونه‌های جعلی یا ناشناس‌شده استفاده کنید. در پلن رایگان Gemini، محتوای ارسالی ممکن است برای بهبود محصولات گوگل استفاده شود.
 
 </div>
