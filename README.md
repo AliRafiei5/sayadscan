@@ -4,6 +4,10 @@
 
 وب‌اپلیکیشنی برای تبدیل تصویر چک صیادی (دست‌نویس یا اسکن‌شده، فارسی) به داده‌های ساخت‌یافته و ذخیرهٔ آن‌ها در فایل Excel / CSV.
 
+## نسخهٔ آنلاین
+
+https://sayadscan.vercel.app/
+
 ## اهداف پروژه
 
 - بارگذاری تصویر چک (عکس موبایل یا اسکن)
@@ -23,7 +27,7 @@
 ## اجرا روی سیستم خودتان
 
 ```bash
-git clone https://github.com/AliRafiei5/sayadscan.git
+git clone https://github.com/AliRafiei5/sayadscan
 cd sayadscan
 npm install
 cp .env.example .env.local
@@ -35,7 +39,7 @@ npm run dev
 ## وضعیت پروژه
 
 - [x] راه‌اندازی پروژه و صفحهٔ راست‌به‌چپ
-- [ ] دیپلوی روی Vercel
+- [x] دیپلوی روی Vercel
 - [ ] API استخراج اطلاعات چک
 - [ ] رابط بارگذاری تصویر
 - [ ] فرم بازبینی
