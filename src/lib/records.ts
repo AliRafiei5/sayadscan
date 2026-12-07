@@ -1,5 +1,6 @@
 import { CHEQUE_FIELD_LIST, type ChequeFieldKey } from "./cheque-fields";
 import type { ExtractionResult, FieldResult } from "./cheque-schema";
+import { normalizeFieldValue } from "./normalize";
 
 export type ConfidenceLevel = FieldResult["confidence"];
 
@@ -7,6 +8,12 @@ export type ConfidenceLevel = FieldResult["confidence"];
 export type ChequeValues = Record<ChequeFieldKey, string>;
 
 export type ChequeConfidence = Record<ChequeFieldKey, ConfidenceLevel>;
+
+/** How many validation problems were still open when the reviewer confirmed. */
+export interface ValidationSummary {
+  errors: number;
+  warnings: number;
+}
 
 /**
  * A cheque that a human has reviewed and approved.
@@ -17,18 +24,33 @@ export interface ChequeRecord {
   id: string;
   confirmedAt: string; // ISO date-time
   model: string;
-  values: ChequeValues; // approved by the reviewer
-  original: ChequeValues; // exactly what the model returned
+  values: ChequeValues; // approved by the reviewer (normalized)
+  original: ChequeValues; // the model's answer after normalization
   confidence: ChequeConfidence; // the model's confidence per field
+  validation: ValidationSummary; // open problems at confirmation time
+  acknowledgedErrors: boolean; // reviewer confirmed despite validation errors
 }
 
-/** Model answer -> plain strings for the form (null becomes ""). */
-export function toFormValues(result: ExtractionResult): ChequeValues {
-  const values = {} as ChequeValues;
+/** Applies the deterministic clean-up (digits, letters, dates) to every field. */
+export function normalizeValues(values: ChequeValues): ChequeValues {
+  const result = {} as ChequeValues;
   for (const field of CHEQUE_FIELD_LIST) {
-    values[field.key] = result.fields[field.key].value ?? "";
+    result[field.key] = normalizeFieldValue(
+      field.key,
+      field.kind,
+      values[field.key],
+    );
   }
-  return values;
+  return result;
+}
+
+/** Model answer -> normalized strings for the form (null becomes ""). */
+export function toFormValues(result: ExtractionResult): ChequeValues {
+  const raw = {} as ChequeValues;
+  for (const field of CHEQUE_FIELD_LIST) {
+    raw[field.key] = result.fields[field.key].value ?? "";
+  }
+  return normalizeValues(raw);
 }
 
 export function toConfidenceMap(result: ExtractionResult): ChequeConfidence {

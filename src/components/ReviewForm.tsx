@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import type { ExtractSuccess } from "@/lib/api-types";
 import {
   CHEQUE_FIELD_LIST,
@@ -9,11 +9,13 @@ import {
 } from "@/lib/cheque-fields";
 import {
   createId,
+  normalizeValues,
   toConfidenceMap,
   toFormValues,
   type ChequeRecord,
   type ChequeValues,
 } from "@/lib/records";
+import { countIssues, validateCheque } from "@/lib/validation";
 
 const CONFIDENCE_STYLE = {
   high: {
@@ -52,25 +54,30 @@ export default function ReviewForm({ result, onConfirm }: ReviewFormProps) {
   const [confidence] = useState(() => toConfidenceMap(result.data));
   const [values, setValues] = useState<ChequeValues>(original);
   const [reviewed, setReviewed] = useState(false);
+  const [acknowledged, setAcknowledged] = useState(false);
 
   const isCheque = result.data.is_cheque;
+
+  const issues = useMemo(() => validateCheque(values), [values]);
+  const { errors: errorCount, warnings: warningCount } = countIssues(issues);
 
   const editedCount = CHEQUE_FIELD_LIST.filter(
     (field) => values[field.key] !== original[field.key],
   ).length;
-  const flaggedCount = CHEQUE_FIELD_LIST.filter(
+  const lessSureCount = CHEQUE_FIELD_LIST.filter(
     (field) => confidence[field.key] !== "high",
   ).length;
+
+  const canConfirm =
+    reviewed && isCheque && (errorCount === 0 || acknowledged);
 
   function setValue(key: ChequeFieldKey, value: string) {
     setValues((previous) => ({ ...previous, [key]: value }));
   }
 
   function handleConfirm() {
-    const finalValues = {} as ChequeValues;
-    for (const field of CHEQUE_FIELD_LIST) {
-      finalValues[field.key] = values[field.key].trim();
-    }
+    const finalValues = normalizeValues(values);
+    const validation = countIssues(validateCheque(finalValues));
     onConfirm({
       id: createId(),
       confirmedAt: new Date().toISOString(),
@@ -78,6 +85,8 @@ export default function ReviewForm({ result, onConfirm }: ReviewFormProps) {
       values: finalValues,
       original,
       confidence,
+      validation,
+      acknowledgedErrors: validation.errors > 0,
     });
   }
 
@@ -93,13 +102,25 @@ export default function ReviewForm({ result, onConfirm }: ReviewFormProps) {
       )}
 
       <div className="flex flex-wrap gap-2 text-xs">
+        <span className="rounded-full bg-red-100 px-2 py-1 text-red-800">
+          {errorCount.toLocaleString("fa-IR")} خطای اعتبارسنجی
+        </span>
         <span className="rounded-full bg-amber-100 px-2 py-1 text-amber-800">
-          {flaggedCount.toLocaleString("fa-IR")} فیلد نیاز به بررسی دقیق‌تر
+          {warningCount.toLocaleString("fa-IR")} هشدار
+        </span>
+        <span className="rounded-full bg-slate-100 px-2 py-1 text-slate-700">
+          {lessSureCount.toLocaleString("fa-IR")} فیلد با اطمینان کمتر از بالا
         </span>
         <span className="rounded-full bg-emerald-100 px-2 py-1 text-emerald-800">
           {editedCount.toLocaleString("fa-IR")} فیلد ویرایش‌شده
         </span>
       </div>
+
+      <p className="mt-3 text-xs leading-6 text-slate-500">
+        ارقام و حروف به‌صورت خودکار استاندارد شده‌اند (مثلاً ۱۲۳ ← 123). قوانین
+        اعتبارسنجی هنگام ویرایش دوباره بررسی می‌شوند و فقط پیشنهاد می‌دهند؛
+        تصمیم نهایی با شماست.
+      </p>
 
       <ul className="mt-4 space-y-4">
         {CHEQUE_FIELD_LIST.map((field) => {
@@ -107,10 +128,15 @@ export default function ReviewForm({ result, onConfirm }: ReviewFormProps) {
           const level = confidence[field.key];
           const style = CONFIDENCE_STYLE[level];
           const edited = value !== original[field.key];
+          const fieldIssues = issues[field.key] ?? [];
+          const hasError = fieldIssues.some((issue) => issue.severity === "error");
           const inputId = `field-${field.key}`;
-          const inputClass = `w-full rounded-lg border bg-white px-3 py-2 text-sm outline-none transition focus:ring-2 focus:ring-emerald-500 ${
-            edited ? "border-emerald-500" : style.border
-          }`;
+          const borderClass = edited
+            ? "border-emerald-500"
+            : hasError
+              ? "border-red-500"
+              : style.border;
+          const inputClass = `w-full rounded-lg border bg-white px-3 py-2 text-sm outline-none transition focus:ring-2 focus:ring-emerald-500 ${borderClass}`;
           const options = field.options ?? [];
           const isKnownOption =
             value === "" || options.some((option) => option.value === value);
@@ -178,6 +204,43 @@ export default function ReviewForm({ result, onConfirm }: ReviewFormProps) {
                   onChange={(event) => setValue(field.key, event.target.value)}
                 />
               )}
+
+              {fieldIssues.length > 0 && (
+                <ul className="mt-1 space-y-1">
+                  {fieldIssues.map((issue, index) => {
+                    const suggestion = issue.suggestion;
+                    return (
+                      <li
+                        key={index}
+                        className={`text-xs leading-6 ${
+                          issue.severity === "error"
+                            ? "text-red-700"
+                            : "text-amber-800"
+                        }`}
+                      >
+                        <span>
+                          {issue.severity === "error" ? "خطا: " : "هشدار: "}
+                          {issue.message}
+                        </span>
+                        {suggestion && (
+                          <button
+                            type="button"
+                            className="ms-2 rounded-md border border-current px-2 py-0.5 font-medium"
+                            onClick={() => setValue(field.key, suggestion.value)}
+                          >
+                            {suggestion.label}
+                            {field.kind !== "select" && (
+                              <span dir="ltr" className="ms-1 font-mono">
+                                {suggestion.value}
+                              </span>
+                            )}
+                          </button>
+                        )}
+                      </li>
+                    );
+                  })}
+                </ul>
+              )}
             </li>
           );
         })}
@@ -210,10 +273,25 @@ export default function ReviewForm({ result, onConfirm }: ReviewFormProps) {
         <span>همهٔ فیلدها را با تصویر چک مقایسه کردم و درست هستند.</span>
       </label>
 
+      {errorCount > 0 && (
+        <label className="mt-3 flex items-start gap-2 text-sm text-red-800">
+          <input
+            type="checkbox"
+            className="mt-1 h-4 w-4 accent-red-600"
+            checked={acknowledged}
+            onChange={(event) => setAcknowledged(event.target.checked)}
+          />
+          <span>
+            می‌دانم {errorCount.toLocaleString("fa-IR")} خطای اعتبارسنجی هنوز
+            باقی است؛ مقدارها را با چک اصلی تطبیق داده‌ام و همین‌ها درست است.
+          </span>
+        </label>
+      )}
+
       <button
         type="button"
         className={`${primaryButton} mt-4 w-full`}
-        disabled={!reviewed || !isCheque}
+        disabled={!canConfirm}
         onClick={handleConfirm}
       >
         تأیید و افزودن به فهرست
