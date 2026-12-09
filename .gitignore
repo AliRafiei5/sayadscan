@@ -41,3 +41,12 @@ next-env.d.ts
 
 # project: never commit real cheque images or exports
 /private-data/
+
+# python (evaluation scripts)
+__pycache__/
+*.pyc
+.venv/
+venv/
+
+# output of the SYNTHETIC demo (never report it as a result)
+/evaluation/demo-results/
