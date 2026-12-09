@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import type { RateLimitInfo } from "@/lib/api-types";
 import { ExtractionError, extractChequeFromImage } from "@/lib/gemini";
 
 // Node.js is the default runtime, so no `runtime` export is needed
@@ -16,8 +17,15 @@ const ALLOWED_TYPES = [
 // Vercel rejects request bodies above 4.5 MB, so we stay below that.
 const MAX_BYTES = 4 * 1024 * 1024;
 
-function errorResponse(message: string, status: number) {
-  return NextResponse.json({ ok: false, error: message }, { status });
+function errorResponse(
+  message: string,
+  status: number,
+  rateLimit?: RateLimitInfo,
+) {
+  return NextResponse.json(
+    { ok: false, error: message, ...(rateLimit ? { rateLimit } : {}) },
+    { status },
+  );
 }
 
 export async function POST(request: Request) {
@@ -50,7 +58,7 @@ export async function POST(request: Request) {
     return NextResponse.json({ ok: true, data, meta });
   } catch (err) {
     if (err instanceof ExtractionError) {
-      return errorResponse(err.message, err.status);
+      return errorResponse(err.message, err.status, err.rateLimit);
     }
     console.error("Unexpected error in /api/extract:", err);
     return errorResponse("خطای داخلی سرور.", 500);

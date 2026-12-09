@@ -1,19 +1,23 @@
 import { GoogleGenAI } from "@google/genai";
-import type { ExtractionMeta } from "./api-types";
+import type { ExtractionMeta, RateLimitInfo } from "./api-types";
 import {
   extractionJsonSchema,
   extractionSchema,
   type ExtractionResult,
 } from "./cheque-schema";
+import { parseRateLimit, rateLimitMessage } from "./rate-limit";
 
 /** Error with an HTTP status, so the API route can answer properly. */
 export class ExtractionError extends Error {
   status: number;
+  /** Only for HTTP 429: which quota ran out and how long to wait. */
+  rateLimit?: RateLimitInfo;
 
-  constructor(message: string, status = 500) {
+  constructor(message: string, status = 500, rateLimit?: RateLimitInfo) {
     super(message);
     this.name = "ExtractionError";
     this.status = status;
+    this.rateLimit = rateLimit;
   }
 }
 
@@ -110,9 +114,11 @@ interface GenerationResult {
 
 /**
  * Calls Gemini within a fixed time budget. Every attempt has its own timeout.
- * On a transient error it moves on to the next model (or retries the same
- * one) until the budget is used up. A wrong key / bad request / quota error
- * on the MAIN model stops immediately; a broken backup model is just skipped.
+ * - Transient error: move on to the next model (or retry the same one).
+ * - Quota error (429): that model is skipped from now on (the backup model has
+ *   its own quota); when every model is out of quota, the error is thrown.
+ * - Wrong key / bad request on the MAIN model: stop immediately.
+ *   A broken backup model is just skipped.
  */
 async function generateWithRetry(
   ai: GoogleGenAI,
@@ -121,11 +127,14 @@ async function generateWithRetry(
 ): Promise<GenerationResult> {
   const startedAt = Date.now();
   const remaining = () => TOTAL_BUDGET_MS - (Date.now() - startedAt);
+  const outOfQuota = new Set<string>();
   let lastError: unknown;
   let attempts = 0;
 
   for (let round = 0; round < ROUNDS; round++) {
     for (const model of models) {
+      if (outOfQuota.has(model)) continue;
+
       if (remaining() < MIN_REMAINING_MS) {
         throw lastError ?? new AttemptTimeoutError(TOTAL_BUDGET_MS);
       }
@@ -167,8 +176,15 @@ async function generateWithRetry(
           err,
         );
 
+        if (getStatus(err) === 429) {
+          outOfQuota.add(model);
+          lastError = err;
+          if (models.every((name) => outOfQuota.has(name))) throw err;
+          continue; // try the other model, which has its own quota
+        }
+
         if (!isTransient(err)) {
-          // Wrong key, bad request, unknown model, quota...
+          // Wrong key, bad request, unknown model...
           if (model === models[0]) throw err;
           continue; // broken backup model: ignore it
         }
@@ -214,10 +230,8 @@ export async function extractChequeFromImage(
     const status = getStatus(err);
 
     if (status === 429) {
-      throw new ExtractionError(
-        "سقف درخواست پلن رایگان پر شده است؛ چند دقیقه بعد دوباره تلاش کنید.",
-        429,
-      );
+      const info = parseRateLimit(err);
+      throw new ExtractionError(rateLimitMessage(info), 429, info);
     }
     if (status === 404) {
       throw new ExtractionError(
