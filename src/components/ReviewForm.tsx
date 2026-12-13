@@ -136,7 +136,7 @@ export default function ReviewForm({ result, onConfirm }: ReviewFormProps) {
             : hasError
               ? "border-red-500"
               : style.border;
-          const inputClass = `w-full rounded-lg border bg-white px-3 py-2 text-sm outline-none transition focus:ring-2 focus:ring-emerald-500 ${borderClass}`;
+          const inputClass = `w-full rounded-lg border bg-white px-3 py-2.5 text-base outline-none sm:text-sm transition focus:ring-2 focus:ring-emerald-500 ${borderClass}`;
           const options = field.options ?? [];
           const isKnownOption =
             value === "" || options.some((option) => option.value === value);
@@ -154,7 +154,7 @@ export default function ReviewForm({ result, onConfirm }: ReviewFormProps) {
                   {edited && (
                     <button
                       type="button"
-                      className="text-xs text-emerald-700 underline"
+                      className="rounded-md px-2 py-1 text-xs font-medium text-emerald-700 hover:bg-emerald-50"
                       onClick={() => setValue(field.key, original[field.key])}
                     >
                       بازگردانی

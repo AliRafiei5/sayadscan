@@ -55,6 +55,7 @@ export default function ChequeUploader({ onConfirm }: ChequeUploaderProps) {
   const previewRef = useRef<string | null>(null);
   const galleryInputRef = useRef<HTMLInputElement>(null);
   const cameraInputRef = useRef<HTMLInputElement>(null);
+  const resultRef = useRef<HTMLElement>(null);
 
   const busy = status === "compressing" || status === "extracting";
 
@@ -121,6 +122,13 @@ export default function ChequeUploader({ onConfirm }: ChequeUploaderProps) {
     setResult(null);
     setElapsed(0);
     setStatus("extracting");
+    // On phones the result card is below the upload card, so bring it into view.
+    if (window.innerWidth < 1024) {
+      setTimeout(
+        () => resultRef.current?.scrollIntoView({ behavior: "smooth", block: "start" }),
+        50,
+      );
+    }
 
     const response = await extractCheque(file);
 
@@ -153,13 +161,11 @@ export default function ChequeUploader({ onConfirm }: ChequeUploaderProps) {
       <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm lg:sticky lg:top-4 lg:self-start">
         <h2 className="font-semibold">۱. بارگذاری چک</h2>
 
-        <p className="mt-3 rounded-lg bg-amber-50 p-3 text-xs leading-6 text-amber-900">
-          فقط چک‌های نمونه یا جعلی بارگذاری کنید. تصویر برای خواندن به سرویس
-          Gemini گوگل ارسال می‌شود (در پلن رایگان ممکن است برای بهبود محصولات
-          گوگل استفاده شود) و روی سرور ما ذخیره نمی‌شود.
-        </p>
 
         <div
+          onClick={() => {
+            if (!previewUrl && !busy) galleryInputRef.current?.click();
+          }}
           onDragOver={(event) => {
             event.preventDefault();
             setDragging(true);
@@ -170,7 +176,7 @@ export default function ChequeUploader({ onConfirm }: ChequeUploaderProps) {
             setDragging(false);
             void handleFile(event.dataTransfer.files?.[0]);
           }}
-          className={`mt-4 flex min-h-56 flex-col items-center justify-center rounded-xl border-2 border-dashed p-3 text-center transition ${
+          className={`mt-4 flex min-h-56 flex-col items-center justify-center rounded-xl border-2 border-dashed p-3 text-center transition ${previewUrl ? "" : "cursor-pointer"} ${
             dragging
               ? "border-emerald-500 bg-emerald-50"
               : "border-slate-300 bg-slate-50"
@@ -186,12 +192,11 @@ export default function ChequeUploader({ onConfirm }: ChequeUploaderProps) {
             <img
               src={previewUrl}
               alt="پیش‌نمایش چک"
-              className="max-h-[32rem] w-full rounded-lg object-contain"
+              className="max-h-80 sm:max-h-[32rem] w-full rounded-lg object-contain"
             />
           ) : (
             <p className="max-w-xs text-sm leading-7 text-slate-500">
-              تصویر چک را اینجا رها کنید یا با دکمه‌های زیر یک عکس یا اسکن
-              انتخاب کنید.
+              برای انتخاب عکس یا اسکن چک اینجا بزنید، یا فایل را رها کنید.
             </p>
           )}
         </div>
@@ -201,7 +206,7 @@ export default function ChequeUploader({ onConfirm }: ChequeUploaderProps) {
             href={previewUrl}
             target="_blank"
             rel="noopener noreferrer"
-            className="mt-2 inline-block text-xs text-emerald-700 underline"
+            className="mt-2 inline-block rounded-md px-2 py-1 text-xs font-medium text-emerald-700 hover:bg-emerald-50"
           >
             باز کردن تصویر در تب جدید (برای بزرگنمایی)
           </a>
@@ -218,7 +223,7 @@ export default function ChequeUploader({ onConfirm }: ChequeUploaderProps) {
           </button>
           <button
             type="button"
-            className={secondaryButton}
+            className={`${secondaryButton} hidden pointer-coarse:block`}
             disabled={busy}
             onClick={() => cameraInputRef.current?.click()}
           >
@@ -288,7 +293,12 @@ export default function ChequeUploader({ onConfirm }: ChequeUploaderProps) {
       </section>
 
       {/* ------------------------- Result card ------------------------- */}
-      <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+      <section
+        ref={resultRef}
+        className={`scroll-mt-4 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm ${
+          status === "extracting" || result ? "" : "hidden lg:block"
+        }`}
+      >
         <h2 className="font-semibold">۲. بازبینی و تأیید</h2>
 
         {status === "extracting" && (

@@ -85,10 +85,10 @@ export default function RecordsList({
         <h2 className="font-semibold">
           چک‌های تأییدشده ({records.length.toLocaleString("fa-IR")})
         </h2>
-        <div className="flex flex-wrap gap-2">
+        <div className="grid w-full grid-cols-2 gap-2 sm:flex sm:w-auto">
           <button
             type="button"
-            className={primaryButton}
+            className={`${primaryButton} col-span-2 sm:col-span-1`}
             disabled={isEmpty}
             onClick={exportXlsx}
           >
@@ -113,24 +113,11 @@ export default function RecordsList({
         </div>
       </div>
 
-      <ul className="mt-3 list-disc space-y-1 ps-5 text-xs leading-6 text-slate-500">
-        <li>
-          داده‌ها فقط در همین مرورگر ذخیره می‌شوند (با بستن یا رفرش صفحه از بین
-          نمی‌روند) و تصویر چک هیچ‌جا ذخیره نمی‌شود. پاک کردن اطلاعات مرورگر یا
-          استفاده از مرورگر دیگر، فهرست را خالی می‌کند؛ پس از هر نوبت کار،
-          خروجی بگیرید.
-        </li>
-        <li>
-          فایل Excel دو برگه دارد: چک‌ها (مقدارهای تأییدشده) و جزئیات فیلدها
-          (جواب مدل در برابر مقدار نهایی، برای سنجش دقت). شناسه صیاد و کد ملی
-          به‌صورت متن ذخیره می‌شوند تا ارقام خراب نشوند.
-        </li>
-        <li>
-          فایل CSV برای ابزارهای داده مناسب است؛ اگر آن را مستقیم در Excel باز
-          کنید، ممکن است شناسه‌های بلند خراب نمایش داده شوند. JSON شامل همهٔ
-          جزئیات است.
-        </li>
-      </ul>
+      <p className="mt-3 text-xs leading-6 text-slate-500">
+        داده‌ها فقط در همین مرورگر ذخیره می‌شوند و تصویر چک هیچ‌جا نگهداری
+        نمی‌شود؛ پس از هر نوبت کار خروجی بگیرید. فایل Excel دو برگه دارد: مقدارهای
+        تأییدشده و جواب مدل در برابر مقدار نهایی.
+      </p>
 
       {isEmpty ? (
         <p className="py-8 text-center text-sm text-slate-500">
@@ -138,17 +125,17 @@ export default function RecordsList({
         </p>
       ) : (
         <>
-          <div className="mt-4 overflow-x-auto">
-            <table className="w-full min-w-[44rem] text-sm">
+          <div className="mt-4 hidden overflow-x-auto md:block">
+            <table className="w-full text-sm">
               <thead className="text-xs text-slate-500">
                 <tr className="border-b border-slate-200">
-                  <th className="py-2 text-start font-medium">سری و سریال</th>
-                  <th className="py-2 text-start font-medium">بانک</th>
-                  <th className="py-2 text-start font-medium">سررسید</th>
-                  <th className="py-2 text-start font-medium">مبلغ</th>
-                  <th className="py-2 text-start font-medium">ویرایش‌ها</th>
-                  <th className="py-2 text-start font-medium">اعتبارسنجی</th>
-                  <th className="py-2 text-start font-medium">
+                  <th className="px-3 py-2 text-start font-medium">سری و سریال</th>
+                  <th className="px-3 py-2 text-start font-medium">بانک</th>
+                  <th className="px-3 py-2 text-start font-medium">سررسید</th>
+                  <th className="px-3 py-2 text-start font-medium">مبلغ</th>
+                  <th className="px-3 py-2 text-start font-medium">ویرایش‌ها</th>
+                  <th className="px-3 py-2 text-start font-medium">اعتبارسنجی</th>
+                  <th className="px-3 py-2 text-start font-medium">
                     <span className="sr-only">حذف</span>
                   </th>
                 </tr>
@@ -156,29 +143,29 @@ export default function RecordsList({
               <tbody className="divide-y divide-slate-100">
                 {records.map((record) => (
                   <tr key={record.id}>
-                    <td dir="auto" className="py-3 pe-3">
-                      {record.values.series_serial || "—"}
+                    <td className="px-3 py-3">
+                      <bdi>{record.values.series_serial || "—"}</bdi>
                     </td>
-                    <td className="py-3 pe-3">
+                    <td className="px-3 py-3">
                       {record.values.bank_name || "—"}
                     </td>
-                    <td dir="auto" className="py-3 pe-3">
-                      {record.values.due_date || "—"}
+                    <td className="px-3 py-3">
+                      <bdi>{record.values.due_date || "—"}</bdi>
                     </td>
-                    <td className="py-3 pe-3">
+                    <td className="px-3 py-3">
                       {formatAmount(record.values.amount_numeric)}{" "}
                       {UNIT_LABEL[record.values.amount_unit] ?? ""}
                     </td>
-                    <td className="py-3 pe-3">
+                    <td className="px-3 py-3">
                       {countEdited(record).toLocaleString("fa-IR")}
                     </td>
-                    <td className="py-3 pe-3">
+                    <td className="px-3 py-3">
                       <ValidationBadge record={record} />
                     </td>
-                    <td className="py-3">
+                    <td className="px-3 py-3">
                       <button
                         type="button"
-                        className="text-xs text-red-700 underline"
+                        className="rounded-md px-2 py-1 text-xs font-medium text-red-700 hover:bg-red-50"
                         onClick={() => onRemove(record.id)}
                       >
                         حذف
@@ -189,6 +176,48 @@ export default function RecordsList({
               </tbody>
             </table>
           </div>
+
+          <ul className="mt-4 space-y-3 md:hidden">
+            {records.map((record) => (
+              <li
+                key={record.id}
+                className="rounded-xl border border-slate-200 p-3 text-sm"
+              >
+                <div className="flex items-start justify-between gap-2">
+                  <span className="font-medium">
+                    {record.values.bank_name || "—"}
+                  </span>
+                  <ValidationBadge record={record} />
+                </div>
+                <dl className="mt-2 grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 text-xs text-slate-600">
+                  <dt>سررسید</dt>
+                  <dd>
+                    <bdi>{record.values.due_date || "—"}</bdi>
+                  </dd>
+                  <dt>مبلغ</dt>
+                  <dd>
+                    {formatAmount(record.values.amount_numeric)}{" "}
+                    {UNIT_LABEL[record.values.amount_unit] ?? ""}
+                  </dd>
+                  <dt>سری و سریال</dt>
+                  <dd>
+                    <bdi>{record.values.series_serial || "—"}</bdi>
+                  </dd>
+                  <dt>ویرایش‌ها</dt>
+                  <dd>{countEdited(record).toLocaleString("fa-IR")}</dd>
+                </dl>
+                <div className="mt-2 flex justify-end">
+                  <button
+                    type="button"
+                    className="rounded-md px-2 py-1 text-xs font-medium text-red-700 hover:bg-red-50"
+                    onClick={() => onRemove(record.id)}
+                  >
+                    حذف
+                  </button>
+                </div>
+              </li>
+            ))}
+          </ul>
 
           <div className="mt-4 flex flex-wrap items-center gap-3 text-sm">
             {confirmingClear ? (
@@ -208,7 +237,7 @@ export default function RecordsList({
                 </button>
                 <button
                   type="button"
-                  className="text-xs underline"
+                  className="rounded-md px-2 py-1 text-xs font-medium text-slate-700 hover:bg-slate-100"
                   onClick={() => setConfirmingClear(false)}
                 >
                   انصراف
@@ -217,7 +246,7 @@ export default function RecordsList({
             ) : (
               <button
                 type="button"
-                className="text-xs text-red-700 underline"
+                className="rounded-md px-2 py-1 text-xs font-medium text-red-700 hover:bg-red-50"
                 onClick={() => setConfirmingClear(true)}
               >
                 پاک کردن همه

@@ -318,11 +318,6 @@ export default function BatchPanel({ onConfirm }: BatchPanelProps) {
       <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
         <h2 className="font-semibold">۱. انتخاب چند تصویر</h2>
 
-        <p className="mt-3 rounded-lg bg-amber-50 p-3 text-xs leading-6 text-amber-900">
-          فقط چک‌های نمونه یا جعلی بارگذاری کنید. تصاویر برای خواندن به سرویس
-          Gemini گوگل ارسال می‌شوند (در پلن رایگان ممکن است برای بهبود محصولات
-          گوگل استفاده شوند) و روی سرور ما ذخیره نمی‌شوند.
-        </p>
 
         <div
           onDragOver={(event) => {
@@ -361,12 +356,9 @@ export default function BatchPanel({ onConfirm }: BatchPanelProps) {
         />
 
         <p className="mt-3 text-xs leading-6 text-slate-500">
-          برای رعایت سقف دقیقه‌ای پلن رایگان، هر چک حداقل {fa(SECONDS_PER_CHEQUE)}{" "}
-          ثانیه بعد از قبلی فرستاده می‌شود (یعنی حدود {fa(Math.round(60 / SECONDS_PER_CHEQUE))}{" "}
-          چک در دقیقه). اگر سقف دقیقه‌ای پر شد، خودکار صبر و دوباره تلاش می‌شود؛ اگر
-          سقف روزانه پر شد، صف متوقف می‌شود و چک‌ها در صف می‌مانند. تصاویر و نتیجه‌ها
-          فقط تا بستن یا رفرش صفحه نگه داشته می‌شوند؛ هر چک تأییدشده در فهرست پایین
-          ذخیره می‌شود.
+          برای رعایت سقف پلن رایگان، چک‌ها یکی‌یکی (با فاصلهٔ حدود {fa(SECONDS_PER_CHEQUE)}{" "}
+          ثانیه) پردازش می‌شوند و با پر شدن سقف، خودکار صبر می‌کنیم. نتیجه‌ها تا بستن
+          صفحه می‌مانند؛ چک تأییدشده در فهرست پایین ذخیره می‌شود.
         </p>
 
         {message && (
@@ -383,7 +375,7 @@ export default function BatchPanel({ onConfirm }: BatchPanelProps) {
             <div className="flex flex-wrap gap-2">
               <button
                 type="button"
-                className={primaryButton}
+                className={`${primaryButton} w-full sm:w-auto`}
                 disabled={queuedCount === 0 || isRunning}
                 onClick={startQueue}
               >
@@ -449,7 +441,7 @@ export default function BatchPanel({ onConfirm }: BatchPanelProps) {
                 item.status === "running" ||
                 item.status === "waiting";
               return (
-                <li key={item.id} className="flex flex-wrap items-center gap-3 py-3">
+                <li key={item.id} className="flex flex-wrap items-center gap-x-3 gap-y-2 py-3">
                   {item.previewUrl ? (
                     // eslint-disable-next-line @next/next/no-img-element
                     <img
@@ -461,7 +453,7 @@ export default function BatchPanel({ onConfirm }: BatchPanelProps) {
                     <div className="h-14 w-14 rounded-lg bg-slate-100" />
                   )}
 
-                  <div className="min-w-0 flex-1">
+                  <div className="min-w-0 flex-1 basis-40">
                     <p dir="auto" className="truncate text-sm font-medium">
                       {item.name}
                     </p>
@@ -474,7 +466,7 @@ export default function BatchPanel({ onConfirm }: BatchPanelProps) {
                     {status.text}
                   </span>
 
-                  <div className="flex flex-wrap gap-2 text-xs">
+                  <div className="flex w-full justify-end gap-1 text-xs sm:w-auto">
                     {item.status === "done" && (
                       <button
                         type="button"
@@ -487,7 +479,7 @@ export default function BatchPanel({ onConfirm }: BatchPanelProps) {
                     {item.status === "failed" && item.ready && !isRunning && (
                       <button
                         type="button"
-                        className="text-emerald-700 underline"
+                        className="rounded-md px-2 py-1 font-medium text-emerald-700 hover:bg-emerald-50"
                         onClick={() => requeue(item.id)}
                       >
                         دوباره در صف
@@ -495,7 +487,7 @@ export default function BatchPanel({ onConfirm }: BatchPanelProps) {
                     )}
                     <button
                       type="button"
-                      className="text-red-700 underline disabled:opacity-40"
+                      className="rounded-md px-2 py-1 font-medium text-red-700 hover:bg-red-50 disabled:opacity-40"
                       disabled={locked}
                       onClick={() => removeItem(item.id)}
                     >
@@ -521,13 +513,13 @@ export default function BatchPanel({ onConfirm }: BatchPanelProps) {
                 <img
                   src={reviewing.previewUrl}
                   alt="تصویر چک در حال بازبینی"
-                  className="mt-3 max-h-[32rem] w-full rounded-lg object-contain"
+                  className="mt-3 max-h-80 sm:max-h-[32rem] w-full rounded-lg object-contain"
                 />
                 <a
                   href={reviewing.previewUrl}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="mt-2 inline-block text-xs text-emerald-700 underline"
+                  className="mt-2 inline-block rounded-md px-2 py-1 text-xs font-medium text-emerald-700 hover:bg-emerald-50"
                 >
                   باز کردن تصویر در تب جدید (برای بزرگنمایی)
                 </a>
