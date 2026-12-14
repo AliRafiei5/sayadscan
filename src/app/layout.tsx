@@ -9,7 +9,7 @@ const vazirmatn = Vazirmatn({
 });
 
 export const metadata: Metadata = {
-  title: "SayadScan | اسکن هوشمند چک صیادی",
+  title: "صیاد اسکن | اسکن هوشمند چک صیادی",
   description:
     "تبدیل تصویر چک صیادی (دست‌نویس یا اسکن‌شده) به داده‌های ساخت‌یافته و خروجی Excel / CSV",
 };

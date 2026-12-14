@@ -69,7 +69,7 @@ export const extractionJsonSchema = {
     notes: {
       type: ["string", "null"],
       description:
-        "Short remarks in English about problems such as blur, crossed-out text, stamps covering text, or a mismatch between amount in digits and in words. Null if there is nothing to report.",
+        "Short remarks written in Persian (فارسی) about problems such as blur, crossed-out text, stamps covering text, or a mismatch between amount in digits and in words. Null if there is nothing to report.",
     },
   },
   required: ["is_cheque", "fields", "notes"],
