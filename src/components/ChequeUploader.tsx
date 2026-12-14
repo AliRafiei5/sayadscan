@@ -16,16 +16,6 @@ const primaryButton =
 const secondaryButton =
   "rounded-xl border border-slate-300 bg-white px-4 py-2 text-sm font-medium text-slate-700 transition hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50";
 
-function formatSize(bytes: number): string {
-  if (bytes < 1024 * 1024) {
-    return `${Math.round(bytes / 1024).toLocaleString("fa-IR")} کیلوبایت`;
-  }
-  const megabytes = (bytes / (1024 * 1024)).toLocaleString("fa-IR", {
-    maximumFractionDigits: 1,
-  });
-  return `${megabytes} مگابایت`;
-}
-
 function Spinner() {
   return (
     <span
@@ -43,9 +33,6 @@ export default function ChequeUploader({ onConfirm }: ChequeUploaderProps) {
   const [status, setStatus] = useState<Status>("idle");
   const [file, setFile] = useState<File | null>(null);
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
-  const [sizes, setSizes] = useState<{ before: number; after: number } | null>(
-    null,
-  );
   const [result, setResult] = useState<ExtractSuccess | null>(null);
   const [resultKey, setResultKey] = useState(0);
   const [error, setError] = useState<string | null>(null);
@@ -98,7 +85,6 @@ export default function ChequeUploader({ onConfirm }: ChequeUploaderProps) {
 
       setPreviewUrl(url);
       setFile(compressed);
-      setSizes({ before: selected.size, after: compressed.size });
       setStatus("ready");
     } catch (err) {
       console.error(err);
@@ -149,7 +135,6 @@ export default function ChequeUploader({ onConfirm }: ChequeUploaderProps) {
     }
     setPreviewUrl(null);
     setFile(null);
-    setSizes(null);
     setResult(null);
     setError(null);
     setStatus("idle");
@@ -195,7 +180,7 @@ export default function ChequeUploader({ onConfirm }: ChequeUploaderProps) {
               className="max-h-80 sm:max-h-[32rem] w-full rounded-lg object-contain"
             />
           ) : (
-            <p className="max-w-xs text-sm leading-7 text-slate-500">
+            <p className="max-w-sm text-balance text-sm leading-7 text-slate-500">
               برای انتخاب عکس یا اسکن چک اینجا بزنید، یا فایل را رها کنید.
             </p>
           )}
@@ -257,13 +242,6 @@ export default function ChequeUploader({ onConfirm }: ChequeUploaderProps) {
           onChange={onInputChange}
         />
 
-        {sizes && (
-          <p className="mt-3 text-xs text-slate-500">
-            حجم تصویر ارسالی: {formatSize(sizes.after)} (قبل از فشرده‌سازی:{" "}
-            {formatSize(sizes.before)})
-          </p>
-        )}
-
         {error && (
           <p
             role="alert"
@@ -314,9 +292,8 @@ export default function ChequeUploader({ onConfirm }: ChequeUploaderProps) {
         )}
 
         {status !== "extracting" && !result && (
-          <p className="py-12 text-center text-sm leading-7 text-slate-500">
-            پس از بارگذاری تصویر و زدن دکمهٔ «استخراج اطلاعات»، فرم بازبینی
-            اینجا نمایش داده می‌شود.
+          <p className="py-12 text-balance text-center text-sm leading-7 text-slate-500">
+            فرم بازبینی پس از استخراج اطلاعات اینجا نمایش داده می‌شود.
           </p>
         )}
 

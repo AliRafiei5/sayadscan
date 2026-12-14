@@ -79,7 +79,7 @@ export default function RecordsList({
   return (
     <section
       id="records"
-      className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm"
+      className="scroll-mt-4 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm"
     >
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h2 className="font-semibold">

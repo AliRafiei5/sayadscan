@@ -55,12 +55,6 @@ export function buildChequesSheet(records: ChequeRecord[]): XlsxSheet {
       width: widthFor(field),
       money: field.key === "amount_numeric",
     })),
-    { header: "تاریخ تأیید (UTC)", width: 24 },
-    { header: "مدل", width: 24 },
-    { header: "فیلدهای ویرایش‌شده", width: 12 },
-    { header: "خطای باقی‌مانده", width: 12 },
-    { header: "هشدار باقی‌مانده", width: 12 },
-    { header: "تأیید با وجود خطا", width: 14 },
   ];
 
   const rows: XlsxCell[][] = records.map((record, index) => [
@@ -68,12 +62,6 @@ export function buildChequesSheet(records: ChequeRecord[]): XlsxSheet {
     ...CHEQUE_FIELD_LIST.map((field) =>
       cellFor(field, valueOf(record.values, field)),
     ),
-    record.confirmedAt,
-    record.model,
-    countEdited(record),
-    record.validation?.errors ?? 0,
-    record.validation?.warnings ?? 0,
-    record.acknowledgedErrors ? "بله" : "خیر",
   ]);
 
   return { name: "چک‌ها", columns, rows };

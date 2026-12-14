@@ -143,7 +143,7 @@ export function validateCheque(values: ChequeValues): FieldIssues {
   }
 
   /* ---- National IDs ---- */
-  for (const key of ["payee_national_id", "issuer_national_id"] as const) {
+  for (const key of ["payee_national_id"] as const) {
     const value = n[key];
     if (value === "") continue;
 
@@ -168,8 +168,8 @@ export function validateCheque(values: ChequeValues): FieldIssues {
       });
     } else {
       add(key, {
-        severity: "error",
-        message: `کد ملی باید ۱۰ رقم و شناسهٔ ملی حقوقی ۱۱ رقم باشد (الان ${fa(value.length)} رقم است).`,
+        severity: "warning",
+        message: `طول این عدد (${fa(value.length)} رقم) با کد ملی (۱۰ رقم) یا شناسهٔ ملی حقوقی (۱۱ رقم) نمی‌خواند. اگر گیرنده تبعهٔ خارجی است و این شمارهٔ اختصاصی اوست، همین مقدار را نگه دارید.`,
       });
     }
   }

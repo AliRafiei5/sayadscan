@@ -334,9 +334,11 @@ export default function BatchPanel({ onConfirm }: BatchPanelProps) {
             dragging ? "border-emerald-500 bg-emerald-50" : "border-slate-300 bg-slate-50"
           }`}
         >
-          <p className="max-w-md text-sm leading-7 text-slate-500">
-            چند تصویر چک را اینجا رها کنید یا از دکمه انتخاب کنید (حداکثر{" "}
-            {fa(MAX_BATCH)} تصویر در هر دسته).
+          <p className="max-w-md text-balance text-sm leading-7 text-slate-500">
+            چند تصویر چک را اینجا رها کنید یا از دکمه انتخاب کنید.
+          </p>
+          <p className="text-xs text-slate-500">
+            حداکثر {fa(MAX_BATCH)} تصویر در هر دسته
           </p>
           <button
             type="button"
@@ -356,9 +358,8 @@ export default function BatchPanel({ onConfirm }: BatchPanelProps) {
         />
 
         <p className="mt-3 text-xs leading-6 text-slate-500">
-          برای رعایت سقف پلن رایگان، چک‌ها یکی‌یکی (با فاصلهٔ حدود {fa(SECONDS_PER_CHEQUE)}{" "}
-          ثانیه) پردازش می‌شوند و با پر شدن سقف، خودکار صبر می‌کنیم. نتیجه‌ها تا بستن
-          صفحه می‌مانند؛ چک تأییدشده در فهرست پایین ذخیره می‌شود.
+          چک‌ها یکی‌یکی و با فاصلهٔ حدود {fa(SECONDS_PER_CHEQUE)} ثانیه پردازش می‌شوند؛ با پر
+          شدن سقف پلن رایگان، خودکار صبر می‌کنیم.
         </p>
 
         {message && (

@@ -24,7 +24,8 @@ export const CHEQUE_FIELDS = [
     key: "bank_name",
     label: "نام بانک",
     kind: "text",
-    description: "Name of the bank (نام بانک) in Persian, as printed.",
+    description:
+      "Name of the bank (نام بانک) in Persian, as printed.",
   },
   {
     key: "branch",
@@ -48,11 +49,39 @@ export const CHEQUE_FIELDS = [
       "IBAN / Sheba number (شماره شبا): 'IR' followed by 24 digits, Latin characters, no spaces. Null if absent.",
   },
   {
+    key: "issuer_name",
+    label: "نام صادرکننده",
+    kind: "text",
+    description:
+      "Name of the account holder who issued the cheque (صاحب حساب / صادرکننده), in Persian.",
+  },
+  {
+    key: "payee_name",
+    label: "در وجه",
+    kind: "text",
+    description:
+      "Name of the payee (در وجه / به نام), in Persian, as written on the cheque.",
+  },
+  {
+    key: "payee_national_id",
+    label: "شماره/شناسه ملی - شماره اختصاصی اتباع خارجی گیرنده",
+    kind: "digits",
+    description:
+      "National code, legal-entity national ID, or the special ID number of a foreign national, of the payee (گیرنده). Latin digits only. Null if absent.",
+  },
+  {
     key: "due_date",
-    label: "تاریخ سررسید",
+    label: "تاریخ",
     kind: "date",
     description:
-      "Due date (تاریخ سررسید) in the Jalali (Persian) calendar, formatted as YYYY/MM/DD with Latin digits. Never convert it to the Gregorian calendar.",
+      "Date on the cheque (تاریخ / تاریخ سررسید) in the Jalali (Persian) calendar, formatted as YYYY/MM/DD with Latin digits. Never convert it to the Gregorian calendar.",
+  },
+  {
+    key: "due_date_words",
+    label: "تاریخ (حروف)",
+    kind: "text",
+    description:
+      "The date written in words (تاریخ به حروف), in Persian, exactly as written on the cheque. Null if it is not written in words.",
   },
   {
     key: "amount_numeric",
@@ -80,39 +109,11 @@ export const CHEQUE_FIELDS = [
       "Currency unit the amount is written in: exactly 'rial' or 'toman'. Null if it is not stated.",
   },
   {
-    key: "payee_name",
-    label: "در وجه",
-    kind: "text",
-    description:
-      "Name of the payee (در وجه / به نام), in Persian, as written on the cheque.",
-  },
-  {
-    key: "payee_national_id",
-    label: "کد/شناسه ملی گیرنده",
-    kind: "digits",
-    description:
-      "National ID of the payee (کد ملی یا شناسه ملی گیرنده), Latin digits only. Null if absent.",
-  },
-  {
     key: "purpose",
     label: "بابت",
     kind: "text",
     description:
       "Purpose of the cheque (بابت), in Persian. Null if it is blank.",
-  },
-  {
-    key: "issuer_name",
-    label: "نام صادرکننده",
-    kind: "text",
-    description:
-      "Name of the account holder who issued the cheque (صاحب حساب / صادرکننده), in Persian.",
-  },
-  {
-    key: "issuer_national_id",
-    label: "کد/شناسه ملی صادرکننده",
-    kind: "digits",
-    description:
-      "National ID of the issuer (کد ملی یا شناسه ملی صادرکننده), Latin digits only. Null if absent.",
   },
   {
     key: "has_signature",

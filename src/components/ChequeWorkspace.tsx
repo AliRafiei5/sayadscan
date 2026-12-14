@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState, useSyncExternalStore } from "react";
+import { useState, useSyncExternalStore } from "react";
 import type { ChequeRecord } from "@/lib/records";
 import {
   addRecord,
@@ -14,11 +14,6 @@ import BatchPanel from "./BatchPanel";
 import ChequeUploader from "./ChequeUploader";
 import RecordsList from "./RecordsList";
 
-interface Notice {
-  text: string;
-  warning: boolean;
-}
-
 type Mode = "single" | "batch";
 
 const MODES: { value: Mode; label: string }[] = [
@@ -31,38 +26,23 @@ export default function ChequeWorkspace() {
   const records = useSyncExternalStore(subscribe, getSnapshot, getServerSnapshot);
   const [mode, setMode] = useState<Mode>("single");
   const [uploaderKey, setUploaderKey] = useState(0);
-  const [notice, setNotice] = useState<Notice | null>(null);
+  const [saveFailed, setSaveFailed] = useState(false);
 
-  // A success popup closes by itself; a warning stays until the user closes it.
-  useEffect(() => {
-    if (!notice || notice.warning) return;
-    const id = setTimeout(() => setNotice(null), 6000);
-    return () => clearTimeout(id);
-  }, [notice]);
-
-  function viewRecords() {
-    setNotice(null);
-    document.getElementById("records")?.scrollIntoView({ behavior: "smooth" });
-  }
-
-  /** Saves a confirmed cheque and tells the user whether saving worked. */
+  /** Saves a confirmed cheque; only a failed save is reported to the user. */
   function saveRecord(record: ChequeRecord) {
-    const saved = addRecord(record);
-    setNotice(
-      saved
-        ? { text: "چک تأیید شد و در مرورگر ذخیره شد.", warning: false }
-        : {
-            text: "چک تأیید شد، اما ذخیره در مرورگر ممکن نشد (حافظه پر است یا مرورگر آن را مسدود کرده). همین حالا از فهرست خروجی بگیرید.",
-            warning: true,
-          },
-    );
+    setSaveFailed(!addRecord(record));
   }
 
   function handleSingleConfirm(record: ChequeRecord) {
     saveRecord(record);
     // A new `key` makes React build a fresh, empty uploader for the next cheque.
     setUploaderKey((key) => key + 1);
-    window.scrollTo({ top: 0, behavior: "smooth" });
+    // The form disappears and the page gets shorter. Jump once to the list
+    // (no animation) so the new row is in view, instead of the page
+    // collapsing and then scrolling up, which looks like a refresh.
+    requestAnimationFrame(() => {
+      document.getElementById("records")?.scrollIntoView({ behavior: "instant", block: "start" });
+    });
   }
 
   return (
@@ -95,44 +75,11 @@ export default function ChequeWorkspace() {
         شود) و روی سرور ما ذخیره نمی‌شود.
       </p>
 
-      {notice && (
-        <div className="pointer-events-none fixed inset-x-0 top-0 z-50 flex justify-center p-4">
-          <div
-            role="status"
-            className={`toast-in pointer-events-auto flex w-full max-w-md items-start gap-3 rounded-2xl border p-4 shadow-lg ${
-              notice.warning
-                ? "border-amber-200 bg-amber-50 text-amber-900"
-                : "border-emerald-200 bg-emerald-50 text-emerald-900"
-            }`}
-          >
-            <span
-              aria-hidden="true"
-              className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-sm text-white ${
-                notice.warning ? "bg-amber-600" : "bg-emerald-600"
-              }`}
-            >
-              {notice.warning ? "!" : "✓"}
-            </span>
-            <div className="min-w-0 flex-1">
-              <p className="text-sm leading-6">{notice.text}</p>
-              <button
-                type="button"
-                className="mt-2 rounded-lg bg-white/70 px-3 py-1.5 text-xs font-semibold hover:bg-white"
-                onClick={viewRecords}
-              >
-                مشاهدهٔ فهرست
-              </button>
-            </div>
-            <button
-              type="button"
-              aria-label="بستن"
-              className="rounded-md px-2 text-xl leading-6 hover:bg-black/5"
-              onClick={() => setNotice(null)}
-            >
-              ×
-            </button>
-          </div>
-        </div>
+      {saveFailed && (
+        <p role="alert" className="rounded-xl bg-amber-50 p-3 text-sm leading-7 text-amber-900">
+          چک تأیید شد، اما ذخیره در مرورگر ممکن نشد (حافظه پر است یا مرورگر آن را
+          مسدود کرده). همین حالا از فهرست خروجی بگیرید.
+        </p>
       )}
 
       {/* Both panels stay mounted (only hidden), so a running batch is not lost when you switch tabs. */}
