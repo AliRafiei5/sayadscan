@@ -38,7 +38,7 @@ export function parseRateLimit(err: unknown): RateLimitInfo {
 /** The Persian message shown to the user for each kind of limit. */
 export function rateLimitMessage(info: RateLimitInfo): string {
   if (info.quota === "day") {
-    return "سقف روزانهٔ پلن رایگان برای این مدل پر شده است. تا ریست سهمیه (معمولاً نیمهٔ شب به وقت Pacific) صبر کنید یا در تنظیمات سرور مدل دیگری انتخاب کنید.";
+    return "سقف روزانهٔ پلن رایگان برای این مدل پر شده است. تا ریست سهمیه (معمولاً نیمهٔ شب به وقت Pacific) صبر کنید.";
   }
   if (info.quota === "minute") {
     const wait =

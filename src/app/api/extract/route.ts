@@ -4,7 +4,9 @@ import { ExtractionError, extractChequeFromImage } from "@/lib/gemini";
 
 // Node.js is the default runtime, so no `runtime` export is needed
 // (and it is not allowed when Cache Components is enabled).
-export const maxDuration = 60; // seconds
+// Must be a plain number (Next.js reads it from the file). Keep it above
+// TOTAL_BUDGET_MS in src/lib/gemini.ts. Vercel Hobby allows up to 300 seconds.
+export const maxDuration = 120; // seconds
 
 const ALLOWED_TYPES = [
   "image/jpeg",

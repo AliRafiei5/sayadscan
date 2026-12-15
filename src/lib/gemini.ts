@@ -5,15 +5,10 @@ import {
   extractionSchema,
   type ExtractionResult,
 } from "./cheque-schema";
-import {
-  UNUSABLE_COOLDOWN_MS,
-  cooldownMs,
-  orderByAvailability,
-  parseModelList,
-  pickQuotaInfo,
-  startCooldown,
-} from "./model-chain";
 import { parseRateLimit, rateLimitMessage } from "./rate-limit";
+
+/** Used when GEMINI_MODEL is not set in .env.local. */
+const DEFAULT_MODEL = "gemini-4-hydrogen";
 
 /** Error with an HTTP status, so the API route can answer properly. */
 export class ExtractionError extends Error {
@@ -53,15 +48,14 @@ export interface ExtractionOutcome {
 }
 
 /* ------------------------------------------------------------------ */
-/* Time budget (Vercel stops the function at maxDuration = 60 s)       */
+/* Time budget (the route's maxDuration is 120 s; keep this below it)    */
 /* ------------------------------------------------------------------ */
 
-const TOTAL_BUDGET_MS = 55_000; // whole request, including all attempts
-const FIRST_ATTEMPT_TIMEOUT_MS = 25_000; // a healthy call answers within seconds
-const LATER_ATTEMPT_TIMEOUT_MS = 20_000;
-const MIN_REMAINING_MS = 5_000; // do not start an attempt with less time left
-const RETRY_DELAY_MS = 1_000; // short pause between attempts
-const ROUNDS = 3; // how many times we go through the list of models
+const TOTAL_BUDGET_MS = 115_000; // whole request, including all attempts
+const FIRST_ATTEMPT_TIMEOUT_MS = 45_000;
+const LATER_ATTEMPT_TIMEOUT_MS = 40_000;
+const MIN_REMAINING_MS = 8_000; // do not start an attempt with less time left
+const RETRY_DELAYS_MS = [1_000, 2_000, 3_000]; // pause before attempt 2, 3, 4
 
 /** Thrown by our own timer when one attempt takes too long. */
 class AttemptTimeoutError extends Error {
@@ -149,110 +143,79 @@ interface GenerationResult {
 }
 
 /**
- * Tries the models in order, within a fixed time budget (each attempt has its
- * own timeout):
- * - Quota error (429): that model is skipped and put on a cooldown, so the next
- *   requests do not waste a call on it. The next model has its own quota.
- * - Model not found / no permission / bad request (400, 401, 403, 404): that
- *   model is skipped for this request (404 and 403 also get a cooldown).
- * - Temporary error (5xx, timeout, network): pause briefly and try again or
- *   move on to the next model.
- * When nothing is left, the most useful error is thrown.
+ * Asks the model, and tries again (on the same model) when Google has a
+ * temporary problem, within a fixed time budget:
+ * - Quota error (429): no point in retrying, report it.
+ * - Wrong key, model not found, bad request (400, 401, 403, 404): report it.
+ * - Temporary error (503 "high demand", other 5xx, timeout, network): pause
+ *   briefly and try again while there is time left.
  */
 async function generateWithRetry(
   ai: GoogleGenAI,
-  models: string[],
+  model: string,
   image: ImageInput,
   thinkingLevel: ThinkingLevel,
 ): Promise<GenerationResult> {
   const startedAt = Date.now();
   const remaining = () => TOTAL_BUDGET_MS - (Date.now() - startedAt);
-  const skipped = new Set<string>(); // out of quota or unusable, in this request
-  const quotaInfos: RateLimitInfo[] = [];
-  let transientError: unknown;
-  let fatalError: unknown;
-  let attempts = 0;
+  const imageKb = Math.round((image.base64.length * 3) / 4 / 1024);
+  let lastError: unknown;
 
-  // A temporary error wins (trying again soon may work), then quota, then the rest.
-  const finalError = (): unknown => {
-    if (transientError !== undefined) return transientError;
-    const quota = pickQuotaInfo(quotaInfos);
-    if (quota) return new QuotaExhaustedError(quota);
-    return fatalError ?? new AttemptTimeoutError(TOTAL_BUDGET_MS);
-  };
-
-  for (let round = 0; round < ROUNDS; round++) {
-    for (const model of models) {
-      if (skipped.has(model)) continue;
-      if (remaining() < MIN_REMAINING_MS) throw finalError();
-
-      attempts++;
-      const timeoutMs = Math.min(
-        attempts === 1 ? FIRST_ATTEMPT_TIMEOUT_MS : LATER_ATTEMPT_TIMEOUT_MS,
-        remaining() - 1_000,
-      );
-      const attemptStartedAt = Date.now();
-
-      try {
-        const response = await withTimeout(
-          ai.models.generateContent({
-            model,
-            contents: [
-              { inlineData: { mimeType: image.mimeType, data: image.base64 } },
-              { text: PROMPT },
-            ],
-            config: {
-              responseMimeType: "application/json",
-              responseJsonSchema: extractionJsonSchema,
-              thinkingConfig: { thinkingLevel },
-              // Safety net: also stop the HTTP request itself shortly
-              // after our own timer has fired.
-              httpOptions: { timeout: timeoutMs + 2_000 },
-            },
-          }),
-          timeoutMs,
-        );
-
-        console.log(
-          `Gemini ok (model=${model}, attempt=${attempts}, ${Date.now() - attemptStartedAt} ms)`,
-        );
-        return { text: response.text, model, attempts };
-      } catch (err) {
-        // The full technical error stays in the server log only.
-        console.error(
-          `Gemini request failed (model=${model}, attempt=${attempts}, ${Date.now() - attemptStartedAt} ms):`,
-          err,
-        );
-        const status = getStatus(err);
-
-        if (status === 429) {
-          const info = parseRateLimit(err);
-          quotaInfos.push(info);
-          skipped.add(model);
-          startCooldown(model, cooldownMs(info));
-          continue;
-        }
-
-        if (!isTransient(err)) {
-          fatalError ??= err;
-          skipped.add(model);
-          if (status === 403 || status === 404) {
-            startCooldown(model, UNUSABLE_COOLDOWN_MS);
-          }
-          continue;
-        }
-
-        transientError = err;
-        if (remaining() > MIN_REMAINING_MS + RETRY_DELAY_MS) {
-          await sleep(RETRY_DELAY_MS);
-        }
-      }
+  for (let attempt = 1; attempt <= RETRY_DELAYS_MS.length + 1; attempt++) {
+    if (attempt > 1) {
+      const delay = RETRY_DELAYS_MS[attempt - 2];
+      if (remaining() < MIN_REMAINING_MS + delay) break;
+      await sleep(delay);
     }
 
-    if (models.every((name) => skipped.has(name))) break; // nothing left to try
+    const timeoutMs = Math.min(
+      attempt === 1 ? FIRST_ATTEMPT_TIMEOUT_MS : LATER_ATTEMPT_TIMEOUT_MS,
+      remaining() - 1_000,
+    );
+    const attemptStartedAt = Date.now();
+
+    try {
+      const response = await withTimeout(
+        ai.models.generateContent({
+          model,
+          contents: [
+            { inlineData: { mimeType: image.mimeType, data: image.base64 } },
+            { text: PROMPT },
+          ],
+          config: {
+            responseMimeType: "application/json",
+            responseJsonSchema: extractionJsonSchema,
+            thinkingConfig: { thinkingLevel },
+            // Safety net: also stop the HTTP request itself shortly
+            // after our own timer has fired.
+            httpOptions: { timeout: timeoutMs + 2_000 },
+          },
+        }),
+        timeoutMs,
+      );
+
+      console.log(
+        `Gemini ok (model=${model}, attempt=${attempt}, image=${imageKb} KB, ${Date.now() - attemptStartedAt} ms)`,
+      );
+      return { text: response.text, model, attempts: attempt };
+    } catch (err) {
+      // The full technical error stays in the server log only.
+      console.error(
+        `Gemini request failed (model=${model}, attempt=${attempt}, image=${imageKb} KB, ${Date.now() - attemptStartedAt} ms):`,
+        err,
+      );
+
+      if (getStatus(err) === 429) {
+        throw new QuotaExhaustedError(parseRateLimit(err));
+      }
+      if (!isTransient(err)) throw err;
+
+      // Keep the more useful error: "service is busy" beats "timed out".
+      if (lastError === undefined || !isTimeout(err)) lastError = err;
+    }
   }
 
-  throw finalError();
+  throw lastError ?? new AttemptTimeoutError(TOTAL_BUDGET_MS);
 }
 
 export async function extractChequeFromImage(
@@ -261,30 +224,21 @@ export async function extractChequeFromImage(
   const startedAt = Date.now();
 
   const apiKey = process.env.GEMINI_API_KEY;
-  const chain = parseModelList(
-    process.env.GEMINI_MODELS,
-    process.env.GEMINI_MODEL,
-    process.env.GEMINI_FALLBACK_MODEL,
-  );
 
-  if (!apiKey || chain.length === 0) {
+  if (!apiKey) {
     throw new ExtractionError(
-      "تنظیمات سرور ناقص است: GEMINI_API_KEY یا GEMINI_MODELS تعریف نشده است.",
+      "تنظیمات سرور ناقص است: GEMINI_API_KEY تعریف نشده است.",
       500,
     );
   }
 
+  const model = process.env.GEMINI_MODEL?.trim() || DEFAULT_MODEL;
   const ai = new GoogleGenAI({ apiKey });
   const thinkingLevel = thinkingLevelFromEnv(process.env.GEMINI_THINKING_LEVEL);
 
   let generated: GenerationResult;
   try {
-    generated = await generateWithRetry(
-      ai,
-      orderByAvailability(chain),
-      image,
-      thinkingLevel,
-    );
+    generated = await generateWithRetry(ai, model, image, thinkingLevel);
   } catch (err) {
     if (err instanceof QuotaExhaustedError) {
       throw new ExtractionError(rateLimitMessage(err.info), 429, err.info);
@@ -294,7 +248,7 @@ export async function extractChequeFromImage(
 
     if (status === 404) {
       throw new ExtractionError(
-        "مدل‌های تنظیم‌شده پیدا نشدند؛ مقدار GEMINI_MODELS را بررسی کنید.",
+        `مدل ${model} پیدا نشد یا برای این کلید در دسترس نیست؛ مقدار GEMINI_MODEL را بررسی کنید.`,
         502,
       );
     }

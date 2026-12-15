@@ -40,10 +40,6 @@ const UNIT_LABEL = { rial: "ریال", toman: "تومان" } as const;
 
 const fa = (value: number) => value.toLocaleString("fa-IR");
 
-function looksLikeNationalId(digits: string): boolean {
-  return (digits.length === 10 || digits.length === 11) && checkNationalId(digits).ok;
-}
-
 /**
  * Checks all fields of one cheque. Values are normalized first, so what the
  * user types (for example Persian digits) is judged fairly.
@@ -111,34 +107,6 @@ export function validateCheque(values: ChequeValues): FieldIssues {
           : "شبا معتبر نیست: باید IR و ۲۴ رقم باشد و کنترل mod-97 را پاس کند.",
         suggestion: fix ? { value: fix, label: "اعمال اصلاح" } : undefined,
       });
-    }
-  }
-
-  /* ---- Account number ---- */
-  if (n.account_number !== "") {
-    const digitsOnly = n.account_number.replace(/\D/g, "");
-    const accountDigits = digitsOnly.replace(/^0+/, "");
-
-    if (looksLikeNationalId(digitsOnly)) {
-      add("account_number", {
-        severity: "warning",
-        message:
-          "این عدد شبیه یک کد/شناسه ملی معتبر است؛ شاید در فیلد اشتباه ثبت شده باشد.",
-      });
-    }
-
-    if (shebaIsValid && accountDigits !== "") {
-      const shebaAccount = n.sheba.slice(7).replace(/^0+/, "");
-      if (
-        !shebaAccount.endsWith(accountDigits) &&
-        !accountDigits.endsWith(shebaAccount)
-      ) {
-        add("account_number", {
-          severity: "warning",
-          message:
-            "شمارهٔ حساب با انتهای شبا نمی‌خواند؛ یکی از این دو ممکن است اشتباه خوانده شده باشد (در بعضی بانک‌ها قالب این دو متفاوت است).",
-        });
-      }
     }
   }
 

@@ -1,9 +1,12 @@
 // Runs in the browser only (uses canvas).
 
-const MAX_SIDE = 2000; // longest side in pixels
-const START_QUALITY = 0.88; // JPEG quality
-const MIN_QUALITY = 0.5;
-const MAX_OUTPUT_BYTES = 3.5 * 1024 * 1024; // server limit is 4 MB
+const MAX_SIDE = 1600; // longest side in pixels
+const START_QUALITY = 0.78; // JPEG quality
+const MIN_QUALITY = 0.55;
+// A small upload reaches Google faster, so we aim for this size and lower the
+// quality (down to MIN_QUALITY) while the picture is bigger than that.
+const TARGET_BYTES = 600 * 1024;
+const MAX_OUTPUT_BYTES = 3.5 * 1024 * 1024; // hard limit; server limit is 4 MB
 
 function canvasToBlob(
   canvas: HTMLCanvasElement,
@@ -21,8 +24,8 @@ function canvasToBlob(
 
 /**
  * Shrinks a photo/scan so it can be uploaded: resizes it (longest side
- * <= 2000 px) and re-encodes it as JPEG. Lowers the quality step by step
- * if the result is still too big.
+ * <= 1600 px) and re-encodes it as JPEG. Lowers the quality step by step
+ * while the result is bigger than TARGET_BYTES.
  */
 export async function compressImage(file: File): Promise<File> {
   const bitmap = await createImageBitmap(file);
@@ -46,8 +49,8 @@ export async function compressImage(file: File): Promise<File> {
 
     let quality = START_QUALITY;
     let blob = await canvasToBlob(canvas, quality);
-    while (blob.size > MAX_OUTPUT_BYTES && quality > MIN_QUALITY) {
-      quality -= 0.1;
+    while (blob.size > TARGET_BYTES && quality > MIN_QUALITY) {
+      quality = Math.max(MIN_QUALITY, quality - 0.08);
       blob = await canvasToBlob(canvas, quality);
     }
     if (blob.size > MAX_OUTPUT_BYTES) {

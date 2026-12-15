@@ -286,7 +286,7 @@ export default function ChequeUploader({ onConfirm }: ChequeUploaderProps) {
               در حال خواندن چک… {elapsed.toLocaleString("fa-IR")} ثانیه
             </p>
             <p className="text-xs text-slate-500">
-              ممکن است تا حدود یک دقیقه طول بکشد.
+              ممکن است تا حدود دو دقیقه طول بکشد.
             </p>
           </div>
         )}

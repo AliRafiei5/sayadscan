@@ -35,13 +35,6 @@ export const CHEQUE_FIELDS = [
       "Branch name or code (شعبه), as printed. Null if it is not on the cheque.",
   },
   {
-    key: "account_number",
-    label: "شماره حساب",
-    kind: "code",
-    description:
-      "Bank account number (شماره حساب) in Latin digits. Keep dashes or dots if printed.",
-  },
-  {
     key: "sheba",
     label: "شماره شبا",
     kind: "code",
