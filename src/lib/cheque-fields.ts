@@ -56,6 +56,13 @@ export const CHEQUE_FIELDS = [
       "Name of the account holder who issued the cheque (صاحب حساب / صادرکننده), in Persian.",
   },
   {
+    key: "issuer_national_id",
+    label: "کد/شناسه ملی صادرکننده",
+    kind: "digits",
+    description:
+      "National code (10 digits, for a person) or legal-entity national ID (11 digits, for a company) of the account holder who ISSUED the cheque (کد/شناسه ملی صادرکننده / صاحب حساب). Latin digits only, no spaces. Do NOT confuse it with the payee's national ID (گیرنده / در وجه) or with the 16-digit Sayad ID. Null if absent or unreadable.",
+  },
+  {
     key: "payee_name",
     label: "در وجه",
     kind: "text",
